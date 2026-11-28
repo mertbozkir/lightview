@@ -10,6 +10,7 @@ final class RenderProbe {
     private var timer: Timer?
     private var checking = false
     private var opened = false
+    private var choseFromPanel = false
 
     init(expected: String, filename: String) {
         self.expected = expected
@@ -26,6 +27,21 @@ final class RenderProbe {
     }
 
     private func check() {
+        // Panel mode: answer the launch Open panel in the order a click on Open does in the sandbox:
+        // the panel window goes away first, then its completion opens the file. With no document
+        // window yet, that gap is where an app that quits after its last window can quit too early.
+        if !choseFromPanel, let path = UserDefaults.standard.string(forKey: "LightviewVerifyPanelFile"),
+           let panel = NSApp.windows.first(where: { $0 is NSOpenPanel && $0.isVisible }) as? NSOpenPanel {
+            choseFromPanel = true
+            report("panel_shown")
+            panel.orderOut(nil)
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    (NSApp.delegate as? AppDelegate)?.open(URL(fileURLWithPath: path))
+                    panel.cancel(nil)
+                }
+            }
+        }
         if let modal = NSApp.modalWindow, !(modal is NSOpenPanel), let content = modal.contentView {
             fail("unexpected modal: \(visibleText(in: content).joined(separator: " | "))")
         }

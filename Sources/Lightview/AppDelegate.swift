@@ -4,6 +4,10 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let recentMenu = NSMenu(title: "Open Recent")
     private weak var layoutWindow: NSWindow?
+    /// The Open panel is a window too: closing it with no document window yet would quit the app
+    /// before the chosen file opens. Hold the quit until the panel and its opens are done.
+    private(set) var isChoosingFiles = false
+    private(set) var pendingOpens = 0
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         recentMenu.delegate = self
@@ -11,7 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        !isChoosingFiles && pendingOpens == 0
     }
 
     func applicationDidUpdate(_ notification: Notification) {
@@ -51,20 +55,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func presentOpenPanel() {
-        let controller = NSDocumentController.shared
-        controller.beginOpenPanel { urls in
-            guard let urls, !urls.isEmpty else {
-                // Nothing to show: quitting matches "quit when the last window closes".
-                if controller.documents.isEmpty { NSApp.terminate(nil) }
-                return
-            }
-            for url in urls { Self.open(url) }
+        isChoosingFiles = true
+        NSDocumentController.shared.beginOpenPanel { [weak self] urls in
+            guard let self else { return }
+            isChoosingFiles = false
+            for url in urls ?? [] { open(url) }
+            quitIfNothingIsOpen()
         }
     }
 
-    static func open(_ url: URL) {
-        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+    func open(_ url: URL) {
+        pendingOpens += 1
+        NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { [weak self] _, _, error in
             if let error { NSApp.presentError(error) }
+            guard let self else { return }
+            pendingOpens -= 1
+            quitIfNothingIsOpen()
+        }
+    }
+
+    /// Cancelling the panel, or every chosen file failing, leaves nothing to show.
+    private func quitIfNothingIsOpen() {
+        if !isChoosingFiles, pendingOpens == 0, NSDocumentController.shared.documents.isEmpty {
+            NSApp.terminate(nil)
         }
     }
 
@@ -89,6 +102,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func openRecent(_ sender: NSMenuItem) {
-        if let url = sender.representedObject as? URL { Self.open(url) }
+        if let url = sender.representedObject as? URL { open(url) }
     }
 }

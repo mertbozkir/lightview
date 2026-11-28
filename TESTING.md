@@ -26,7 +26,7 @@ Legend: auto = covered by `make test` or `scripts/measure.swift`; manual = needs
 | Keynote / Pages / Numbers | Opens | not tested (no sample file) |
 | Tabs | Opening 3 files gives one window with 3 tabs | auto (3 windows, 1 on screen) |
 | Quit | Closing the last tab quits the app | verified by signed probe |
-| Launch with no file | Open panel appears; Cancel quits | manual |
+| Launch with no file | Open panel appears; choosing a file opens it; Cancel quits | choosing: verify-lightview `panel` mode (docx, xlsx, pdf, md); Cancel: manual |
 | Open Recent | Lists opened files and reopens them inside the sandbox | manual |
 | Print | Cmd-P on PDF, text, Markdown; disabled for spreadsheets and Quick Look files | auto for spreadsheets (SheetViewTests); others manual |
 | Default app | Finder "Open with" lists Lightview for every format above | manual |

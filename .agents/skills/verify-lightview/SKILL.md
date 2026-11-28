@@ -29,6 +29,12 @@ Read the [feature index](features/README.md) and run the command for the feature
 .agents/skills/verify-lightview/scripts/verify-launch.sh open samples/sample.docx 'Lightview sample document'
 ```
 
+To open the file through the launch Open panel instead, the way a user picks it after starting the app:
+
+```sh
+.agents/skills/verify-lightview/scripts/verify-launch.sh panel samples/sample.xlsx 'City'
+```
+
 Use a phrase from the visible first page or sheet. The probe reads the window pixels and waits up to 25 seconds for the phrase.
 
 ## Evidence

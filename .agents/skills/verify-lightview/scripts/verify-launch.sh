@@ -49,8 +49,36 @@ renderProbe.begin()\
         [[ "$before" == "$(shasum -a 256 "$file")" ]]
         printf 'Closed PID %s. File hash unchanged. Evidence: %s\n' "$pid" "$log.png"
         ;;
+    panel)
+        # Launch with no file, so the app shows its Open panel, then choose the file there.
+        if [[ $# != 3 || ! -f "$2" || -z "$3" ]]; then
+            printf 'Usage: %s panel <file> <visible text>\n' "$0" >&2
+            exit 2
+        fi
+        label="$(basename "$2")"
+        # The sandbox only lets the probe read files the user chose; its own container stands in.
+        container="$HOME/Library/Containers/com.mert.lightview.verification/Data/tmp"
+        mkdir -p "$container"
+        cp "$2" "$container/$label"
+        log=$(mktemp "$out/panel-$label.log.XXXXXX")
+        printf 'Launching with no file, choosing %s in the Open panel, looking for "%s"\n' "$label" "$3"
+        /usr/bin/open -g -n -F -W -a "$app" --stderr "$log" --args \
+            -LightviewVerifyExpected "$3" -LightviewVerifyFilename "$label" \
+            -LightviewVerifyPanelFile "$container/$label"
+        cat "$log"
+        screenshot=$(sed -n 's/^screenshot=//p' "$log")
+        if [[ -n "$screenshot" && -f "$screenshot" ]]; then
+            mv "$screenshot" "$log.png"
+        fi
+        grep -q '^panel_shown$' "$log"
+        grep -q '^closing_last_window$' "$log"
+        if grep -q '^FAIL:' "$log"; then exit 1; fi
+        [[ -s "$log.png" ]]
+        rm -f "$container/$label"
+        printf 'Opened from the Open panel. Evidence: %s\n' "$log.png"
+        ;;
     *)
-        printf 'Usage: %s build | open <file> <visible text>\n' "$0" >&2
+        printf 'Usage: %s build | open <file> <visible text> | panel <file> <visible text>\n' "$0" >&2
         exit 2
         ;;
 esac
