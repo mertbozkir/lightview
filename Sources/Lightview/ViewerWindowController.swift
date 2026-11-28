@@ -3,25 +3,44 @@ import LightviewCore
 
 @MainActor
 final class ViewerWindowController: NSWindowController {
+    /// The window's starting shape, sized to the content so it opens without empty bands.
     private enum Layout {
-        case portrait
-        case landscape
+        /// A PDF page shown whole: the width follows the page's proportions.
+        case page(aspectRatio: CGFloat, sidebarWidth: CGFloat)
+        /// Quick Look scales slides to the window width, so the height follows the slide size.
+        case slide(aspectRatio: CGFloat)
+        /// Quick Look draws Word pages at a fixed width of about 620 pt, centered.
+        case wordPage
+        case sheet
+        /// Markdown and plain text wrap to the window, so a reading width needs no empty margin.
+        case text
+
+        private static let pageMargin: CGFloat = 16
+        private static let wordPageWidth: CGFloat = 640
 
         init?(content: LoadedContent) {
             switch content {
             case .pdf(let document):
                 guard let page = document.page(at: 0) else { return nil }
-                let bounds = page.bounds(for: .cropBox)
-                self = bounds.width > bounds.height ? .landscape : .portrait
+                var bounds = page.bounds(for: .cropBox).size
+                if page.rotation % 180 != 0 { bounds = NSSize(width: bounds.height, height: bounds.width) }
+                guard bounds.width > 0, bounds.height > 0 else { return nil }
+                let sidebar: CGFloat = PDFViewController.opensWithSidebar(pageCount: document.pageCount) ? 141 : 0
+                self = .page(aspectRatio: bounds.width / bounds.height, sidebarWidth: sidebar)
             case .spreadsheet:
-                self = .landscape
+                self = .sheet
+            case .markdown, .plainText, .richText:
+                self = .text
             case .quickLook(let url):
                 switch url.pathExtension.lowercased() {
-                case "pptx", "ppt", "ppsx", "pps", "key", "odp",
-                     "xlsx", "xls", "xlsm", "csv", "tsv", "numbers", "ods":
-                    self = .landscape
-                case "docx", "doc", "dotx", "dot", "pages", "odt":
-                    self = .portrait
+                case "pptx", "ppsx", "potx", "pptm":
+                    self = .slide(aspectRatio: SlideSize.aspectRatio(of: url).map { CGFloat($0) } ?? 16 / 9)
+                case "ppt", "pps", "key", "odp":
+                    self = .slide(aspectRatio: 16 / 9)
+                case "xls", "numbers", "ods":
+                    self = .sheet
+                case "docx", "doc", "dotx", "dot", "docm", "pages", "odt", "rtfd":
+                    self = .wordPage
                 default:
                     return nil
                 }
@@ -30,17 +49,46 @@ final class ViewerWindowController: NSWindowController {
             }
         }
 
-        var size: NSSize {
+        var isLandscape: Bool {
             switch self {
-            case .portrait: NSSize(width: 780, height: 990)
-            case .landscape: NSSize(width: 1180, height: 740)
+            case .page(let ratio, _), .slide(let ratio): ratio > 1
+            case .wordPage, .text: false
+            case .sheet: true
             }
         }
 
-        func matches(_ size: NSSize) -> Bool {
+        /// Text has no shape of its own, so its tab keeps the size the reader chose.
+        var reshapesOnTabSwitch: Bool {
+            if case .text = self { false } else { true }
+        }
+
+        func contentSize(within visible: NSSize) -> NSSize {
+            let maxWidth = visible.width * 0.9
+            let maxHeight = visible.height * 0.9
             switch self {
-            case .portrait: size.height > size.width
-            case .landscape: size.width > size.height
+            case .page(let ratio, let sidebar):
+                let margin = Self.pageMargin
+                var height = min(maxHeight, ratio > 1 ? 800 : 1000)
+                var width = (height - margin) * ratio + margin + sidebar
+                if width > min(maxWidth, 1180) {
+                    width = min(maxWidth, 1180)
+                    height = (width - sidebar - margin) / ratio + margin
+                }
+                return NSSize(width: width.rounded(), height: height.rounded())
+            case .slide(let ratio):
+                var width = min(maxWidth, 1180)
+                var height = width / ratio
+                if height > maxHeight {
+                    height = maxHeight
+                    width = height * ratio
+                }
+                return NSSize(width: width.rounded(), height: height.rounded())
+            case .wordPage:
+                return NSSize(width: min(maxWidth, Self.wordPageWidth), height: min(maxHeight, 900))
+            case .sheet:
+                return NSSize(width: min(maxWidth, 1180), height: min(maxHeight, 740))
+            case .text:
+                return NSSize(width: min(maxWidth, 760), height: min(maxHeight, 960))
             }
         }
     }
@@ -61,7 +109,7 @@ final class ViewerWindowController: NSWindowController {
         }
 
         let window = NSWindow(
-            contentRect: Self.frame(for: layout, on: NSScreen.main),
+            contentRect: NSRect(x: 0, y: 0, width: 960, height: 700),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: true
@@ -72,13 +120,12 @@ final class ViewerWindowController: NSWindowController {
         window.minSize = NSSize(width: 360, height: 240)
         super.init(window: window)
 
-        let frame = window.frame
         window.contentViewController = viewer
-        window.setFrame(frame, display: false)
         if let provider = viewer as? ToolbarProviding {
             window.toolbar = provider.makeToolbar()
             window.toolbarStyle = .unified
         }
+        window.setFrame(Self.frame(for: layout, of: window, on: NSScreen.main), display: false)
         shouldCascadeWindows = true
     }
 
@@ -94,23 +141,22 @@ final class ViewerWindowController: NSWindowController {
     }
 
     func applyPreferredLayout() {
-        guard let window, let layout,
-              !window.styleMask.contains(.fullScreen), !window.isZoomed,
-              !layout.matches(window.frame.size) else { return }
-        window.setFrame(Self.frame(for: layout, on: window.screen, anchoredTo: window.frame), display: true)
+        guard let window, let layout, layout.reshapesOnTabSwitch,
+              !window.styleMask.contains(.fullScreen), !window.isZoomed else { return }
+        let size = window.contentLayoutRect.size
+        guard layout.isLandscape != (size.width > size.height) else { return }
+        window.setFrame(Self.frame(for: layout, of: window, on: window.screen, anchoredTo: window.frame), display: true)
     }
 
-    private static func frame(for layout: Layout?, on screen: NSScreen?, anchoredTo frame: NSRect? = nil) -> NSRect {
+    private static func frame(for layout: Layout?, of window: NSWindow, on screen: NSScreen?, anchoredTo anchor: NSRect? = nil) -> NSRect {
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size: NSSize
-        if let preferred = layout?.size {
-            let scale = min(1, visible.width * 0.9 / preferred.width, visible.height * 0.9 / preferred.height)
-            size = NSSize(width: preferred.width * scale, height: preferred.height * scale)
-        } else {
-            size = NSSize(width: min(960, visible.width * 0.9), height: min(1040, visible.height * 0.9))
-        }
-        let x = (frame?.midX ?? visible.midX) - size.width / 2
-        let y = frame.map { $0.maxY - size.height } ?? visible.midY - size.height / 2
+        let chrome = window.frame.height - window.contentLayoutRect.height
+        let available = NSSize(width: visible.width, height: visible.height - chrome)
+        let content = layout?.contentSize(within: available)
+            ?? NSSize(width: min(900, available.width * 0.9), height: min(960, available.height * 0.9))
+        let size = NSSize(width: content.width, height: content.height + chrome)
+        let x = (anchor?.midX ?? visible.midX) - size.width / 2
+        let y = anchor.map { $0.maxY - size.height } ?? visible.midY - size.height / 2
         return NSRect(
             x: min(max(x, visible.minX), visible.maxX - size.width),
             y: min(max(y, visible.minY), visible.maxY - size.height),

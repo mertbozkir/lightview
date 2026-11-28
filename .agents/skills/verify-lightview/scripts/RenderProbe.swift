@@ -58,9 +58,11 @@ final class RenderProbe {
         guard !checking, let window = documentWindow else { return }
 
         if !opened {
-            if UserDefaults.standard.bool(forKey: "LightviewVerifyGallery") {
-                window.setContentSize(NSSize(width: 960, height: 660))
-            }
+            let size = (UserDefaults.standard.string(forKey: "LightviewVerifyContentSize") ?? "")
+                .split(separator: "x").compactMap { Double($0) }
+            if size.count == 2 { window.setContentSize(NSSize(width: size[0], height: size[1])) }
+            let sheet = UserDefaults.standard.integer(forKey: "LightviewVerifySheet")
+            if sheet > 0 { selectSheet(sheet - 1, in: window) }
             let page = UserDefaults.standard.integer(forKey: "LightviewVerifyPDFPage")
             if page > 0, let pdf = window.contentViewController as? PDFViewController,
                let destination = pdf.pdfView.document?.page(at: page - 1) {
@@ -111,6 +113,15 @@ final class RenderProbe {
         }
     }
 
+    private func selectSheet(_ index: Int, in window: NSWindow) {
+        guard let sheets = window.contentViewController as? SheetViewController else { return }
+        if sheets.loadState == .opening {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { self.selectSheet(index, in: window) }
+        } else {
+            sheets.load(sheet: index)
+        }
+    }
+
     private var documentWindow: NSWindow? {
         NSApp.windows.first {
             $0.isVisible && ($0.windowController?.document as? NSDocument)?.fileURL?.lastPathComponent == filename
@@ -119,7 +130,8 @@ final class RenderProbe {
 
     private func capture(_ window: NSWindow) -> CGImage? {
         CGWindowListCreateImage(
-            .null, .optionIncludingWindow, CGWindowID(window.windowNumber), [.boundsIgnoreFraming, .bestResolution]
+            .null, .optionIncludingWindow, CGWindowID(window.windowNumber),
+            UserDefaults.standard.bool(forKey: "LightviewVerifyGallery") ? [.bestResolution] : [.boundsIgnoreFraming, .bestResolution]
         )
     }
 

@@ -46,6 +46,7 @@ final class SheetViewController: NSViewController, ZoomActions, NSTableViewDataS
     private var fallback: QuickLookViewController?
     private var closeObserver: NSObjectProtocol?
     private var reloadPending = false
+    private var fittedWindow = false
 
     init(url: URL) {
         self.url = url
@@ -292,6 +293,7 @@ final class SheetViewController: NSViewController, ZoomActions, NSTableViewDataS
             // The clip view's origin sits under the column header; scroll by row so row 1 shows.
             tableView.scrollRowToVisible(0)
             tableView.scrollColumnToVisible(0)
+            fitWindowToSmallSheet()
         }
         status.stringValue = "Loading… \(dataRowCount.formatted()) rows"
     }
@@ -371,6 +373,28 @@ final class SheetViewController: NSViewController, ZoomActions, NSTableViewDataS
             tableView.addTableColumn(column)
             existing += 1
         }
+    }
+
+    /// A freshly opened window shrinks to a sheet smaller than it, instead of showing empty cells.
+    private func fitWindowToSmallSheet() {
+        guard !fittedWindow, let window = view.window else { return }
+        fittedWindow = true
+        guard (window.tabbedWindows?.count ?? 1) <= 1,
+              !window.styleMask.contains(.fullScreen), !window.isZoomed else { return }
+        let spacing = tableView.intercellSpacing
+        let columns = tableView.tableColumns.prefix(dataColumnCount + 1).filter { !$0.isHidden }
+        let scroller = NSScroller.preferredScrollerStyle == .legacy ? NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy) : 0
+        let width = columns.reduce(0) { $0 + $1.width + spacing.width } + scroller
+        let rowCount = CGFloat(max(dataRowCount, declaredRowCount))
+        let topBar = view.bounds.height - scrollView.frame.height
+        let header = tableView.headerView?.frame.height ?? 0
+        let height = topBar + header + rowCount * (rowHeight + spacing.height) + spacing.height + 2
+        let content = window.contentLayoutRect.size
+        let fitted = NSSize(width: min(content.width, max(width, 480)).rounded(.up), height: min(content.height, max(height, 260)).rounded(.up))
+        guard fitted != content else { return }
+        var frame = window.frameRect(forContentRect: NSRect(origin: .zero, size: fitted))
+        frame.origin = NSPoint(x: window.frame.midX - frame.width / 2, y: window.frame.maxY - frame.height)
+        window.setFrame(frame, display: true)
     }
 
     /// Empty rows and columns past the data, so a small sheet still reads as a sheet.

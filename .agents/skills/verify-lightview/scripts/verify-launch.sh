@@ -32,7 +32,10 @@ renderProbe.begin()\
         /usr/bin/open -g -n -F -W -a "$app" --stderr "$log" "$file" --args \
             -LightviewVerifyExpected "$3" -LightviewVerifyFilename "$label" \
             -LightviewVerifyGallery "${LIGHTVIEW_VERIFY_GALLERY:-NO}" \
-            -LightviewVerifyPDFPage "${LIGHTVIEW_VERIFY_PDF_PAGE:-0}"
+            -LightviewVerifyPDFPage "${LIGHTVIEW_VERIFY_PDF_PAGE:-0}" \
+            -LightviewVerifySheet "${LIGHTVIEW_VERIFY_SHEET:-0}" \
+            -LightviewVerifyContentSize "${LIGHTVIEW_VERIFY_CONTENT_SIZE:-}" \
+            ${LIGHTVIEW_VERIFY_LOCALE:+-AppleLocale "$LIGHTVIEW_VERIFY_LOCALE"}
         cat "$log"
         screenshot=$(sed -n 's/^screenshot=//p' "$log")
         if [[ -n "$screenshot" && -f "$screenshot" ]]; then

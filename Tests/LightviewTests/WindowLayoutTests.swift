@@ -17,6 +17,28 @@ struct WindowLayoutTests {
         #expect((size.width > size.height) == landscape)
     }
 
+    @Test func slideWindowHasTheSlidesProportions() throws {
+        let window = try #require(try controller("sample.pptx").window)
+        let content = window.contentLayoutRect.size
+        #expect(abs(content.width / content.height - 4.0 / 3) < 0.01)
+        window.close()
+    }
+
+    @Test func wordWindowIsAsWideAsTheQuickLookPage() throws {
+        let window = try #require(try controller("sample.docx").window)
+        let screenWidth = (window.screen ?? NSScreen.main)?.visibleFrame.width ?? 1440
+        #expect(window.contentLayoutRect.width == min(640, screenWidth * 0.9))
+        window.close()
+    }
+
+    @Test func pdfWindowShowsAWholePageWithoutSideBands() throws {
+        let window = try #require(try controller("sample.pdf").window)
+        let content = window.contentLayoutRect.size
+        let page = (612.0 * (content.height - 16) / 792) + 16 + 141
+        #expect(abs(content.width - page) <= 1)
+        window.close()
+    }
+
     @Test func switchingToASlideTabMakesTheWindowLandscape() throws {
         let slides = try controller("sample.pptx")
         let window = try #require(slides.window)

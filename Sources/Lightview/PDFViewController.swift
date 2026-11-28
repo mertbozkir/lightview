@@ -18,6 +18,8 @@ final class PDFViewController: NSSplitViewController, ZoomActions, ToolbarProvid
     private static let searchItem = NSToolbarItem.Identifier("search")
     private static let zoomItem = NSToolbarItem.Identifier("zoom")
 
+    nonisolated static func opensWithSidebar(pageCount: Int) -> Bool { (2..<200).contains(pageCount) }
+
     init(document: PDFDocument) {
         self.document = document
         super.init(nibName: nil, bundle: nil)
@@ -49,7 +51,7 @@ final class PDFViewController: NSSplitViewController, ZoomActions, ToolbarProvid
         let sidebar = NSSplitViewItem(sidebarWithViewController: sidebarController)
         sidebar.minimumThickness = 140
         sidebar.maximumThickness = 220
-        sidebar.isCollapsed = !(2..<200).contains(document.pageCount)
+        sidebar.isCollapsed = !Self.opensWithSidebar(pageCount: document.pageCount)
         addSplitViewItem(sidebar)
         sidebarObservation = sidebar.observe(\.isCollapsed, options: [.initial, .new]) { [weak self] _, change in
             let collapsed = change.newValue ?? true

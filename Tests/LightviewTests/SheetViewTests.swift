@@ -45,6 +45,26 @@ struct SheetViewTests {
         #expect(sheet.text(row: 1, column: 0) != "Ayşe")
     }
 
+    @Test func windowShrinksToASmallSheet() async throws {
+        let (sheet, window, document) = try await open(Self.samples.appending(path: "sample.csv"))
+        defer { window.close(); withExtendedLifetime(document) {} }
+        let content = window.contentLayoutRect.size
+        #expect(content.width < 1000 && content.width >= 480)
+        #expect(content.height < 400 && content.height >= 260)
+        #expect(sheet.rowCount == 4)
+    }
+
+    @Test func windowKeepsItsSizeForALargeSheet() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "tall-\(UUID().uuidString).csv")
+        let rows = (1...300).map { "row \($0),\($0 * 2),\($0 * 3),\($0 * 4),\($0 * 5),\($0 * 6),\($0 * 7),\($0 * 8),\($0 * 9),\($0 * 10),\($0 * 11)" }
+        try Data(rows.joined(separator: "\n").utf8).write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let (_, window, document) = try await open(url)
+        defer { window.close(); withExtendedLifetime(document) {} }
+        let content = window.contentLayoutRect.size
+        #expect(content.height > 600)
+    }
+
     @Test func brokenWorkbookFallsBackToQuickLook() async throws {
         let url = FileManager.default.temporaryDirectory.appending(path: "broken-\(UUID().uuidString).xlsx")
         try Data("not a zip".utf8).write(to: url)

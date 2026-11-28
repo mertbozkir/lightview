@@ -7,47 +7,50 @@ suite.
 Everything is view-only except Markdown and plain text, which open in an editor and save back in the
 encoding they were read in. Swift and AppKit, no Electron and no third-party dependencies.
 
-![State of AI Report 2025 open in Lightview at page 31 of 313, with the thumbnail sidebar on the left](docs/screenshots/state-of-ai-pdf.png)
+![NASA's Artemis II mission map open in Lightview: a landscape PDF page with the flight path around the Moon, and page thumbnails on the left](docs/screenshots/artemis-map-pdf.png)
 
-*State of AI Report 2025, 313 pages, with the thumbnail sidebar open at page 31. PDFKit draws the
-pages and the sidebar.*
+*NASA's two page Artemis II mission map. The window opens in the page's shape, so the page fills it
+without blank bands.*
 
 ## What it looks like
+
+The window takes the document's shape: slides at their aspect ratio, a page at its width, and a
+small sheet at the size of its rows and columns.
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/state-of-ai-pptx.png" alt="State of AI Report 2025 cover slide, opened from a PowerPoint file" width="400">
+      <img src="docs/screenshots/state-of-ai-pptx.png" alt="State of AI Report 2025 cover slide, opened from a PowerPoint file in a window with the slide's proportions" width="400">
       <br><sub>PowerPoint: the 313 slide State of AI deck, on its cover slide</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/artemis-pdf.png" alt="NASA Artemis II mission map PDF, page 2 with NASA careers and internships" width="400">
-      <br><sub>PDF: the two page NASA Artemis II mission map</sub>
+      <img src="docs/screenshots/solar-system-xlsx.png" alt="Excel workbook in Lightview's grid: the eight planets with diameter, mass, distance from the Sun, year length, gravity and mean temperature, and two sheet tabs" width="400">
+      <br><sub>Excel: a planets workbook in Lightview's own grid, with sheet tabs</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/security-report-docx.png" alt="Word document showing an ISO 27001 statement of applicability with organization controls" width="400">
-      <br><sub>Word: an ISO 27001 statement of applicability, rendered by Quick Look</sub>
+      <img src="docs/screenshots/artemis-brief-docx.png" alt="Word document: an Artemis II mission brief with a crew table, flight plan and list of tests" width="400">
+      <br><sub>Word: a mission brief, rendered by Quick Look</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/financial-analysis-xlsx.png" alt="Excel workbook in Lightview's grid: an income statement model with row numbers, column letters and four sheet tabs" width="400">
-      <br><sub>Excel: a project financial analysis workbook in Lightview's own grid</sub>
+      <img src="docs/screenshots/field-notes-md.png" alt="Markdown observing notes rendered with headings, a list, a table and a code block, in Dark Mode" width="400">
+      <br><sub>Markdown: observing notes, rendered, with Edit Source in the toolbar</sub>
     </td>
   </tr>
 </table>
 
-The sample documents come from other projects. Their licenses cover the documents, not Lightview,
+Two of the documents come from other projects. Their licenses cover the documents, not Lightview,
 which is MIT.
 
 - State of AI Report 2025 by Nathan Benaich and Air Street Capital, <https://www.stateof.ai/2025>,
-  CC BY 4.0. The PDF and PowerPoint screenshots.
+  CC BY 4.0. The PowerPoint screenshot.
 - NASA Artemis II Mission Map, NASA,
   <https://www.nasa.gov/wp-content/uploads/2025/09/artemis-ii-map-508.pdf>.
-- ISO 27001 report sample by Michael Mrotzek,
-  <https://github.com/mmrotzek/demo-professional-docx-pdf-report-poi-tl>, MIT per its LICENSE.
-- Project Financial Analysis workbook by Timothy L. Faley,
-  <https://www.projectfinanalysis.com/>, CC0.
+
+The planets workbook, the mission brief and the observing notes were written for this README. The
+planet figures come from NASA's planetary fact sheet,
+<https://nssdc.gsfc.nasa.gov/planetary/factsheet/>.
 
 ## Formats
 
