@@ -7,6 +7,8 @@ public enum LoadedContent {
     case markdown(DecodedText)
     case richText(NSAttributedString)
     case plainText(DecodedText)
+    /// Parsed lazily by the grid so the window shows before a large workbook is read.
+    case spreadsheet(URL)
     case quickLook(URL)
 }
 
@@ -32,6 +34,8 @@ public enum ContentLoader {
             return .richText(try NSAttributedString(url: url, options: [:], documentAttributes: nil))
         case .plainText:
             return .plainText(TextDecoding.decodeDetectingEncoding(try Data(contentsOf: url, options: .mappedIfSafe)))
+        case .spreadsheet:
+            return .spreadsheet(url)
         case .quickLook:
             return .quickLook(url)
         }

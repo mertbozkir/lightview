@@ -13,6 +13,8 @@ final class ViewerWindowController: NSWindowController {
                 guard let page = document.page(at: 0) else { return nil }
                 let bounds = page.bounds(for: .cropBox)
                 self = bounds.width > bounds.height ? .landscape : .portrait
+            case .spreadsheet:
+                self = .landscape
             case .quickLook(let url):
                 switch url.pathExtension.lowercased() {
                 case "pptx", "ppt", "ppsx", "pps", "key", "odp",
@@ -54,6 +56,7 @@ final class ViewerWindowController: NSWindowController {
         case .markdown(let decoded): viewer = MarkdownViewController(source: decoded.text)
         case .richText(let text): viewer = TextViewController(text: .rich(text))
         case .plainText(let decoded): viewer = TextViewController(text: .plain(decoded.text))
+        case .spreadsheet(let url): viewer = SheetViewController(url: url)
         case .quickLook(let url): viewer = QuickLookViewController(url: url)
         }
 

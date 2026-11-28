@@ -18,15 +18,17 @@ Legend: auto = covered by `make test` or `scripts/measure.swift`; manual = needs
 | cp1254 / UTF-16 text | Unchanged text saves back byte-identical; new emoji falls back to UTF-8 | auto (TextEncodingRoundTripTests) |
 | sample.rtf | Formatting, table, readable in Dark Mode | auto (snapshot) |
 | sample.docx / .doc | Heading, list, table | DOCX content verified in the installed app via Cmd-O. DOC has a window smoke test. |
-| sample.xlsx / .xls | Two sheets, sheet tabs, Turkish text | XLSX content and tabs verified in the signed probe. XLS has a window smoke test. |
-| sample.csv | Grid view | auto (Quick Look thumbnail) |
+| sample.xlsx / .csv | Grid, two sheet tabs, Turkish text, sheet switch | auto (SheetViewTests, XLSXReaderTests, CSVReaderTests) and signed probe |
+| Broken .xlsx | Falls back to Quick Look | auto (SheetViewTests) |
+| Large XLSX (50,000 rows) | First rows before the sheet finishes; status shows the final row count | signed probe |
+| sample.xls | Opens in Quick Look | window smoke test |
 | sample.pptx / .ppt | 2 slides, navigation | PPTX opened via Cmd-O and scrolled to slide 2 in the installed app. PPT has a window smoke test. |
 | Keynote / Pages / Numbers | Opens | not tested (no sample file) |
 | Tabs | Opening 3 files gives one window with 3 tabs | auto (3 windows, 1 on screen) |
 | Quit | Closing the last tab quits the app | verified by signed probe |
 | Launch with no file | Open panel appears; Cancel quits | manual |
 | Open Recent | Lists opened files and reopens them inside the sandbox | manual |
-| Print | Cmd-P on PDF, text, Markdown; disabled for Quick Look files | manual |
+| Print | Cmd-P on PDF, text, Markdown; disabled for spreadsheets and Quick Look files | auto for spreadsheets (SheetViewTests); others manual |
 | Default app | Finder "Open with" lists Lightview for every format above | manual |
 
 ## Signed app checks

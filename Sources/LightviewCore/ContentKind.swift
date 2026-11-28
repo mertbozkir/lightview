@@ -7,10 +7,13 @@ public enum ContentKind: String, Sendable, CaseIterable {
     case markdown
     case richText
     case plainText
+    /// XLSX, CSV and TSV, drawn by Lightview's own grid. Other workbook formats use Quick Look.
+    case spreadsheet
     /// Office, iWork, CSV, images and anything else the system Quick Look renderer understands.
     case quickLook
 
     static let markdownExtensions: Set<String> = ["md", "markdown", "mdown", "mkd", "mkdn"]
+    static let spreadsheetExtensions: Set<String> = ["xlsx", "xlsm", "csv", "tsv"]
 
     public static func detect(url: URL) -> ContentKind {
         let declared = try? url.resourceValues(forKeys: [.contentTypeKey]).contentType
@@ -27,13 +30,13 @@ public enum ContentKind: String, Sendable, CaseIterable {
 
     public static func detect(type: UTType?, pathExtension: String) -> ContentKind {
         if markdownExtensions.contains(pathExtension.lowercased()) { return .markdown }
+        if spreadsheetExtensions.contains(pathExtension.lowercased()) { return .spreadsheet }
         guard let type else { return .quickLook }
         if type.conforms(to: .pdf) { return .pdf }
         if let markdown = UTType("net.daringfireball.markdown"), type.conforms(to: markdown) { return .markdown }
         if type.conforms(to: .rtf) || type.conforms(to: .rtfd) || type.conforms(to: .flatRTFD) { return .richText }
-        // Quick Look draws CSV/TSV as a grid, HTML through WebKit and SVG as an image, all better
-        // than raw text.
-        if type.conforms(to: .commaSeparatedText) || type.conforms(to: .tabSeparatedText) { return .quickLook }
+        if type.conforms(to: .commaSeparatedText) || type.conforms(to: .tabSeparatedText) { return .spreadsheet }
+        // Quick Look draws HTML through WebKit and SVG as an image, both better than raw text.
         if type.conforms(to: .html) || type.conforms(to: .image) { return .quickLook }
         if type.conforms(to: .text) { return .plainText }
         return .quickLook

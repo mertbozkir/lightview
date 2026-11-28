@@ -10,8 +10,8 @@ struct ContentKindTests {
         ("rtf", .richText),
         ("txt", .plainText), ("json", .plainText), ("swift", .plainText), ("py", .plainText),
         ("yaml", .plainText), ("xml", .plainText), ("log", .plainText),
-        ("csv", .quickLook), ("tsv", .quickLook),
-        ("docx", .quickLook), ("doc", .quickLook), ("xlsx", .quickLook), ("xls", .quickLook),
+        ("csv", .spreadsheet), ("tsv", .spreadsheet), ("xlsx", .spreadsheet), ("xlsm", .spreadsheet), ("XLSX", .spreadsheet),
+        ("docx", .quickLook), ("doc", .quickLook), ("xls", .quickLook), ("numbers", .quickLook), ("ods", .quickLook),
         ("pptx", .quickLook), ("ppt", .quickLook), ("key", .quickLook),
         ("html", .quickLook), ("svg", .quickLook), ("png", .quickLook),
     ])

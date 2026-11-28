@@ -31,8 +31,8 @@ pages and the sidebar.*
       <br><sub>Word: an ISO 27001 statement of applicability, rendered by Quick Look</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshots/financial-analysis-xlsx.png" alt="Excel workbook with an income statement model and four sheet tabs along the bottom" width="400">
-      <br><sub>Excel: a project financial analysis workbook with its sheet tabs</sub>
+      <img src="docs/screenshots/financial-analysis-xlsx.png" alt="Excel workbook in Lightview's grid: an income statement model with row numbers, column letters and four sheet tabs" width="400">
+      <br><sub>Excel: a project financial analysis workbook in Lightview's own grid</sub>
     </td>
   </tr>
 </table>
@@ -54,12 +54,13 @@ which is MIT.
 | Format | Renderer | What you get |
 |---|---|---|
 | PDF | PDFKit | Page thumbnails, search (Cmd-F, Cmd-G), zoom, page count, print, password prompt |
-| DOCX, DOC, XLSX, XLS, CSV, TSV, PPTX, PPT, Keynote, Pages, Numbers, ODF | Quick Look, on the Mac itself | Scrolling, sheet tabs and slide navigation as Quick Look provides |
+| XLSX, XLSM, CSV, TSV | Lightview's grid | Row numbers, column letters, sheet tabs, number and date formats, bold, text that spills into empty cells, copy rows, zoom. Formulas show their saved values. |
+| DOCX, DOC, XLS, PPTX, PPT, Keynote, Pages, Numbers, ODF | Quick Look, on the Mac itself | Scrolling, sheet tabs and slide navigation as Quick Look provides |
 | Markdown | Foundation's CommonMark/GFM parser into native text | Headings, lists, tables, code, quotes, links, find, Edit Source to change and save |
 | RTF, RTFD | AppKit | Find, print, Dark Mode color mapping |
 | TXT, JSON, YAML, XML, logs, source code | NSTextView (TextKit 2) | Edit, undo, save, find, zoom, print |
 
-Google Docs and Sheets exports (`.docx`, `.xlsx`) open through Quick Look. The `.gdoc` and `.gsheet`
+Google Docs exports (`.docx`) open through Quick Look and Sheets exports (`.xlsx`) in the grid. The `.gdoc` and `.gsheet`
 files in a Drive folder are only links, and the Google Drive app already opens them in the browser,
 so Lightview leaves them alone.
 
@@ -81,8 +82,11 @@ choose Open once.
 - Open files with Cmd-O or from Finder. Every document is a tab of one window, and the app quits
   when the last tab closes.
 - Cmd-F finds text and Cmd-G goes to the next match. Cmd-P prints, Cmd-+, Cmd-= and Cmd-- zoom,
-  Cmd-0 is actual size and Cmd-9 fits the page. Zoom works on PDF, Office previews, Markdown and
-  text. Print is available for PDF, RTF, Markdown and text, not Quick Look files.
+  Cmd-0 is actual size and Cmd-9 fits the page. Zoom works on PDF, spreadsheets, Office previews,
+  Markdown and text. Print is available for PDF, RTF, Markdown and text, not spreadsheets or Quick
+  Look files.
+- Spreadsheets show their first rows while the rest of the sheet loads. Cmd-C copies the selected
+  rows as tab-separated text. A workbook Lightview can't read opens in Quick Look instead.
 - A PDF of 200 pages or more opens with the thumbnail sidebar closed. View > Show Sidebar (Ctrl-Cmd-S)
   opens it, and thumbnails render as you scroll.
 - Markdown opens rendered. Shift-Cmd-E or the toolbar switches to the source, and Cmd-S saves it.
@@ -145,7 +149,9 @@ verification copy on an M4 Mac running macOS 15.7.3.
 |---|---|
 | 21 MiB DOCX | 601 ms to visible content, median of 3 |
 | 21 MiB PPTX | 537 ms to visible content, median of 3 |
-| XLSX with 100,000 rows | 4.35 s to visible content, one run |
+| XLSX, 50,000 rows × 10 columns (41 MiB of sheet XML) | first rows in 48 ms, whole sheet in 1.8 s (reader only, release build) |
+| CSV, 200,000 rows | whole file in 0.3 s (reader only, release build) |
+| XLSX with 100,000 rows, before the grid (Quick Look) | 4.35 s to visible content, one run |
 | PPTX with 313 slides, 133 MiB | 3.64 s on one launch, 10.77 s on the next |
 | 600 page PDF | 74 MB memory in the main app process |
 | 41 MiB text log | 105 MB memory in the main app process |
@@ -157,8 +163,10 @@ CPU are not in Lightview's numbers.
 
 - Office fidelity is whatever Quick Look gives: no formula view, no slide notes, no search inside
   Office files.
-- The Word thumbnail strip on the left, the PowerPoint strip at the bottom and the Numbers style
-  grid are designed, not built. Office files show the layout Quick Look gives them.
+- The spreadsheet grid shows values, not formulas, and leaves out fills, borders, merged cells,
+  charts and images. XLS, ODS and Numbers files still open in Quick Look.
+- The Word thumbnail strip on the left and the PowerPoint strip at the bottom are designed, not
+  built. Office files show the layout Quick Look gives them.
 - Markdown images show as alt text only.
 - Drag and drop is not implemented. Files open with Cmd-O or from Finder.
 - Open files are not reloaded when they change on disk.
@@ -171,8 +179,8 @@ CPU are not in Lightview's numbers.
 ## Layout
 
 ```text
-Sources/LightviewCore/   format detection, text decoding, Markdown rendering, loading (unit tested)
-Sources/Lightview/       AppKit app: menu, document, window, PDF, text and Quick Look viewers
+Sources/LightviewCore/   format detection, text decoding, Markdown, ZIP, XLSX and CSV readers (unit tested)
+Sources/Lightview/       AppKit app: menu, document, window, PDF, text, sheet and Quick Look viewers
 Tests/                   unit tests and offscreen render smoke tests (PNG output in build/snapshots)
 scripts/                 sample generator, icon generator, launch and memory benchmark
 samples/                 one small file per format

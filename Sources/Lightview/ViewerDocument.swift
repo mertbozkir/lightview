@@ -49,7 +49,7 @@ final class ViewerDocument: NSDocument {
             if let view = (windowControllers.first as? ViewerWindowController)?.printableView {
                 return NSPrintOperation(view: view, printInfo: info)
             }
-        case .quickLook, nil:
+        case .spreadsheet, .quickLook, nil:
             break
         }
         throw CocoaError(.featureUnsupported, userInfo: [
@@ -58,7 +58,12 @@ final class ViewerDocument: NSDocument {
     }
 
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
-        if item.action == #selector(printDocument(_:)), case .quickLook = content { return false }
+        if item.action == #selector(printDocument(_:)) {
+            switch content {
+            case .spreadsheet, .quickLook: return false
+            default: break
+            }
+        }
         if item.action == #selector(save(_:)) { return isEditableText && isDocumentEdited }
         return super.validateUserInterfaceItem(item)
     }

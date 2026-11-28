@@ -19,8 +19,9 @@ Preconditions: Build the signed probe and use the checked-in samples.
 .agents/skills/verify-lightview/scripts/verify-launch.sh open samples/sample.docx 'Lightview sample document'
 .agents/skills/verify-lightview/scripts/verify-launch.sh open samples/sample.pptx 'Lightview sample deck'
 .agents/skills/verify-lightview/scripts/verify-launch.sh open samples/sample.xlsx 'Zeynep'
+.agents/skills/verify-lightview/scripts/verify-launch.sh open samples/sample.csv 'Zeynep'
 ```
 
 ## Gotchas
 
-Wait for content before calling the preview ready. The commands above send the same open event as Finder. Use the actual menu to check Open and Open Recent.
+XLSX, XLSM, CSV and TSV open in Lightview's own grid, everything else from Office in Quick Look. The grid streams rows; the status at the top right reads "Loading…" until the sheet is complete. Text recognition can miss small status text, so pick a phrase from a cell. Wait for content before calling the preview ready. The commands above send the same open event as Finder. Use the actual menu to check Open and Open Recent.
