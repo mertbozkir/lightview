@@ -4,6 +4,23 @@ import Testing
 
 @MainActor
 struct PDFSearchTests {
+    @Test @MainActor func largePDFStartsWithThumbnailsOnDemand() throws {
+        let document = PDFDocument()
+        for index in 0..<200 {
+            document.insert(PDFPage(), at: index)
+        }
+        let controller = PDFViewController(document: document)
+        _ = controller.view
+
+        let sidebar = try #require(controller.splitViewItems.first)
+        let thumbnails = try #require(sidebar.viewController.view.subviews.first as? PDFThumbnailView)
+        #expect(sidebar.isCollapsed)
+        #expect(thumbnails.pdfView == nil)
+
+        sidebar.isCollapsed = false
+        #expect(thumbnails.pdfView === controller.pdfView)
+    }
+
     @Test func searchFindsEveryMatchAndStepsThroughPages() throws {
         let url = RenderSmokeTests.samples.appending(path: "sample.pdf")
         let document = try #require(PDFDocument(url: url))

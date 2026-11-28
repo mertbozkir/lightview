@@ -1,117 +1,185 @@
 # Lightview
 
-A small, native document viewer for macOS. One app for PDF, Word, Excel, PowerPoint, Keynote,
-Markdown, RTF and plain text, so double-clicking a file stops launching a browser or a large office
-suite. Plain text and Markdown can also be edited.
+A native macOS document viewer. Double-click a PDF, Word, Excel, PowerPoint, Keynote, Markdown, RTF
+or plain text file and it opens in one window, on your Mac, instead of a browser or a large office
+suite.
 
-- Swift + AppKit. No Electron, no web runtime, no third-party dependencies.
-- Sandboxed; it can only touch files you open. Office, PDF and RTF files are view-only. Text and
-  Markdown save back in the encoding they were read in (UTF-8, UTF-16, Windows Turkish cp1254…).
-- Every document opens as a tab of one window. The app quits when the last tab closes.
-- 430 KB universal (Apple silicon + Intel) app bundle.
+Everything is view-only except Markdown and plain text, which open in an editor and save back in the
+encoding they were read in. Swift and AppKit, no Electron and no third-party dependencies.
+
+![State of AI Report 2025 open in Lightview at page 31 of 313, with the thumbnail sidebar on the left](docs/screenshots/state-of-ai-pdf.png)
+
+*State of AI Report 2025, 313 pages, with the thumbnail sidebar open at page 31. PDFKit draws the
+pages and the sidebar.*
+
+## What it looks like
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/state-of-ai-pptx.png" alt="State of AI Report 2025 cover slide, opened from a PowerPoint file" width="400">
+      <br><sub>PowerPoint: the 313 slide State of AI deck, on its cover slide</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/artemis-pdf.png" alt="NASA Artemis II mission map PDF, page 2 with NASA careers and internships" width="400">
+      <br><sub>PDF: the two page NASA Artemis II mission map</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/security-report-docx.png" alt="Word document showing an ISO 27001 statement of applicability with organization controls" width="400">
+      <br><sub>Word: an ISO 27001 statement of applicability, rendered by Quick Look</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/financial-analysis-xlsx.png" alt="Excel workbook with an income statement model and four sheet tabs along the bottom" width="400">
+      <br><sub>Excel: a project financial analysis workbook with its sheet tabs</sub>
+    </td>
+  </tr>
+</table>
+
+The sample documents come from other projects. Their licenses cover the documents, not Lightview,
+which is MIT.
+
+- State of AI Report 2025 by Nathan Benaich and Air Street Capital, <https://www.stateof.ai/2025>,
+  CC BY 4.0. The PDF and PowerPoint screenshots.
+- NASA Artemis II Mission Map, NASA,
+  <https://www.nasa.gov/wp-content/uploads/2025/09/artemis-ii-map-508.pdf>.
+- ISO 27001 report sample by Michael Mrotzek,
+  <https://github.com/mmrotzek/demo-professional-docx-pdf-report-poi-tl>, MIT per its LICENSE.
+- Project Financial Analysis workbook by Timothy L. Faley,
+  <https://www.projectfinanalysis.com/>, CC0.
 
 ## Formats
 
-| Format | Renderer | Features |
+| Format | Renderer | What you get |
 |---|---|---|
-| PDF | PDFKit | Page thumbnails, search (Cmd-F, Cmd-G), zoom, page counter, print, password prompt |
-| DOCX, DOC, XLSX, XLS, CSV, TSV, PPTX, PPT, Keynote, Pages, Numbers, ODF | Quick Look (the system renderer Finder uses) | Scrolling, sheet tabs and slide navigation as Quick Look provides |
-| Markdown | Foundation's CommonMark/GFM parser into native text | Headings, lists, tables, code, quotes, links, find; Edit Source (Shift-Cmd-E or the toolbar) to edit and save the Markdown |
+| PDF | PDFKit | Page thumbnails, search (Cmd-F, Cmd-G), zoom, page count, print, password prompt |
+| DOCX, DOC, XLSX, XLS, CSV, TSV, PPTX, PPT, Keynote, Pages, Numbers, ODF | Quick Look, on the Mac itself | Scrolling, sheet tabs and slide navigation as Quick Look provides |
+| Markdown | Foundation's CommonMark/GFM parser into native text | Headings, lists, tables, code, quotes, links, find, Edit Source to change and save |
 | RTF, RTFD | AppKit | Find, print, Dark Mode color mapping |
-| TXT, JSON, YAML, XML, logs, source code | NSTextView (TextKit 2, lazy layout) | Edit, undo, save (Cmd-S), find, zoom, print; UTF-8/UTF-16 and Turkish cp1254 fallback |
+| TXT, JSON, YAML, XML, logs, source code | NSTextView (TextKit 2) | Edit, undo, save, find, zoom, print |
 
-Google Docs and Sheets exports (`.docx`, `.xlsx`) open through the same Quick Look path. The
-`.gdoc` / `.gsheet` files in a Google Drive folder are only links; the Google Drive app already
-opens them in the browser, so Lightview leaves them alone.
+Google Docs and Sheets exports (`.docx`, `.xlsx`) open through Quick Look. The `.gdoc` and `.gsheet`
+files in a Drive folder are only links, and the Google Drive app already opens them in the browser,
+so Lightview leaves them alone.
 
 ## Install
 
-Requires macOS 14 or later and Xcode (or the Swift 6 toolchain).
+Needs macOS 14 or later and Xcode, or the Swift 6 toolchain. The build is universal, for Apple
+silicon and Intel.
 
 ```sh
-make install          # builds build/Lightview.app and copies it to ~/Applications
-make test             # unit tests + offscreen render smoke tests
+make install    # builds build/Lightview.app and copies it to ~/Applications
+make test       # unit tests and offscreen render smoke tests
 ```
 
-The app is ad-hoc signed. If macOS refuses to open it after you download a build made on another
-Mac, right-click it in Finder and choose Open once.
+The app is ad-hoc signed. If macOS refuses a build made on another Mac, right-click it in Finder and
+choose Open once.
 
-## Make Lightview the default viewer
+## Use
 
-One file: Finder, Get Info, "Open with", pick Lightview, "Change All…".
+- Open files with Cmd-O or from Finder. Every document is a tab of one window, and the app quits
+  when the last tab closes.
+- Cmd-F finds text and Cmd-G goes to the next match. Cmd-P prints, Cmd-+, Cmd-= and Cmd-- zoom,
+  Cmd-0 is actual size and Cmd-9 fits the page. Zoom works on PDF, Office previews, Markdown and
+  text. Print is available for PDF, RTF, Markdown and text, not Quick Look files.
+- A PDF of 200 pages or more opens with the thumbnail sidebar closed. View > Show Sidebar (Ctrl-Cmd-S)
+  opens it, and thumbnails render as you scroll.
+- Markdown opens rendered. Shift-Cmd-E or the toolbar switches to the source, and Cmd-S saves it.
+- Plain text is editable directly. Cmd-S saves, Cmd-Z undoes, and closing an edited tab asks first.
+- Text and Markdown keep the encoding they were read in (UTF-8, UTF-16, Turkish cp1254 and the
+  others macOS detects). A new character the encoding cannot hold is saved as UTF-8.
 
-All formats at once, with [duti](https://github.com/moretension/duti) (`brew install duti`):
+## Make it the default viewer
+
+For one file: Finder, Get Info, Open with, pick Lightview, Change All.
+
+For every format at once, with [duti](https://github.com/moretension/duti)
+(`brew install duti`):
 
 ```sh
 for uti in com.adobe.pdf \
   org.openxmlformats.wordprocessingml.document com.microsoft.word.doc \
   org.openxmlformats.spreadsheetml.sheet com.microsoft.excel.xls public.comma-separated-values-text \
   org.openxmlformats.presentationml.presentation com.microsoft.powerpoint.ppt com.apple.iwork.keynote.key \
-  net.daringfireball.markdown public.rtf public.plain-text public.json; do
+  net.daringfireball.markdown public.rtf public.plain-text public.json
+do
   duti -s com.mert.lightview "$uti" all
 done
 ```
 
-To undo, run the same loop with `com.apple.Preview` (PDF) or the app you want back.
+Point the same loop at another bundle ID, such as `com.apple.Preview`, to undo it.
+
+## Sandbox and network
+
+Lightview runs in the App Sandbox and can read and write only the files you open. Office documents
+are rendered by Quick Look on the Mac, not by an online service.
+
+The app declares the outbound network client entitlement because the WebKit processes behind Quick
+Look would not start without it and DOCX files hung. PPTX opened without it in the baseline build.
+Lightview makes no network calls and has no web views of its own.
 
 ## Measurements
 
-`scripts/measure.swift` opens a file in an app the way Finder does, without activating it, and
-records the time until the document window is on screen, the memory footprint after 3 s
-(`footprint`, the number Activity Monitor shows as Memory) and the average CPU over 5 s once the
-app has been open for 10 s. Each row is the median of 3-5 cold launches (app not running; file in
-the disk cache). Measured on 28 Nov 2026, MacBook (Apple silicon), macOS 15.7.3.
+`scripts/measure.swift` opens one file the way Finder does, without activating the app, and reports:
+
+- Window time, from the open request to the first on-screen document window owned by the new
+  process.
+- Memory, the `phys_footprint` after 3 seconds, the number Activity Monitor shows as Memory.
+- Idle CPU, averaged over 5 seconds starting 10 seconds after the window appears.
+
+Window time is the median of 5 launches. Memory and CPU come from the last launch once it settles. A
+cold launch means the app was not running. Keep the file in the disk cache for comparable numbers.
+Lightview has to be installed first, at `~/Applications` unless you set `INSTALL_DIR`.
 
 ```sh
+make install
 make measure FILE=samples/sample.pdf
 ```
 
-| File | App | Open (median) | Memory footprint | Idle CPU |
-|---|---|---|---|---|
-| sample.pdf (5 pages) | Lightview | 340 ms | 72 MB | 0.1 % |
-| sample.pdf (5 pages) | Preview | 461 ms | 93 MB | 0.1 % |
-| big.pdf (600 pages) | Lightview | 332-363 ms | 75 MB | 0.3 % |
-| big.pdf (600 pages) | Preview | 544-575 ms | 103-104 MB | 0.7 % |
-| sample.md | Lightview | 296-313 ms | 44-46 MB | 0.4 % |
-| sample.txt / .json | Lightview | 262-270 ms | 19 MB | 0.4-0.6 % |
-| huge.log (41 MB) | Lightview | 345 ms | 105 MB | 0.4 % |
-| sample.rtf | Lightview | 297 ms | 27 MB | 0.4 % |
-| sample.docx / .doc | Lightview | 245-260 ms | 20-21 MB | 0.4-0.5 % |
-| sample.xlsx / .xls / .csv | Lightview | 236-257 ms | 20-21 MB | 0.4-0.5 % |
-| sample.pptx / .ppt | Lightview | 281-312 ms | 73-74 MB | 0.5 % |
+`make measure` stops at the window, before Quick Look has drawn the content, so its times do not
+compare with the ones below. These were taken from process start to visible content, with a signed
+verification copy on an M4 Mac running macOS 15.7.3.
 
-Notes:
+| File | Result |
+|---|---|
+| 21 MiB DOCX | 601 ms to visible content, median of 3 |
+| 21 MiB PPTX | 537 ms to visible content, median of 3 |
+| XLSX with 100,000 rows | 4.35 s to visible content, one run |
+| PPTX with 313 slides, 133 MiB | 3.64 s on one launch, 10.77 s on the next |
+| 600 page PDF | 74 MB memory in the main app process |
+| 41 MiB text log | 105 MB memory in the main app process |
 
-- `ps` RSS is higher than footprint because it counts shared system frameworks; footprint is the
-  memory the app itself costs.
-- Idle CPU around 0.4 % is the noise floor of 1-second `top` samples (Preview reads the same).
-  On a 600-page PDF, CPU stays busy for about 5 s after opening while PDFKit draws thumbnails.
-- Quick Look renders Office files in system processes shared with Finder, so their cost is not in
-  Lightview's number. For Quick Look formats the window appears before the content finishes
-  rendering.
-- Preview does not open Office files, so there is no Preview row for them.
+Quick Look renders Office files in system helper processes shared with Finder, so their memory and
+CPU are not in Lightview's numbers.
 
-## Known limits (v1)
+## Known limits
 
-- Saving is explicit (Cmd-S); there is no autosave or version history. Closing an edited tab asks
-  whether to save.
-- Office fidelity is whatever the system Quick Look renderer gives: no formulas view, no slide
-  notes, no search inside Office files.
-- Markdown images are not shown (alt text only); thematic breaks render as a short rule.
-- Files are not reloaded when they change on disk.
-- Keynote, Pages and Numbers support is declared but not tested. On a Mac without Keynote, macOS
-  does not map `.key` to the Keynote type, so Lightview does not appear in "Open with" for it.
-- No app icon yet.
+- Office fidelity is whatever Quick Look gives: no formula view, no slide notes, no search inside
+  Office files.
+- The Word thumbnail strip on the left, the PowerPoint strip at the bottom and the Numbers style
+  grid are designed, not built. Office files show the layout Quick Look gives them.
+- Markdown images show as alt text only.
+- Drag and drop is not implemented. Files open with Cmd-O or from Finder.
+- Open files are not reloaded when they change on disk.
+- Saving is explicit. There is no autosave and no version history.
+- Keynote, Pages and Numbers are declared but untested. On a Mac without Keynote, macOS may not map
+  `.key` to the Keynote type, and Lightview does not appear in Open with for it.
+- Large files open, but the numbers above are a few runs on one Mac, not a guarantee for every
+  file.
 
 ## Layout
 
-```
+```text
 Sources/LightviewCore/   format detection, text decoding, Markdown rendering, loading (unit tested)
-Sources/Lightview/       AppKit app: menu, document, window, PDF/text/Quick Look viewers
+Sources/Lightview/       AppKit app: menu, document, window, PDF, text and Quick Look viewers
 Tests/                   unit tests and offscreen render smoke tests (PNG output in build/snapshots)
-scripts/                 sample generator and launch/memory benchmark
+scripts/                 sample generator, icon generator, launch and memory benchmark
 samples/                 one small file per format
+docs/screenshots/        the screenshots above
 ```
+
+`make samples` regenerates the sample files.
 
 ## License
 

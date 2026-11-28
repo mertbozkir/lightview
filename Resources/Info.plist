@@ -159,6 +159,8 @@
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>Lightview</string>
+	<key>CFBundleIconFile</key>
+	<string>Lightview</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.mert.lightview</string>
 	<key>CFBundleInfoDictionaryVersion</key>

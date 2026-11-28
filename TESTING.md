@@ -17,14 +17,26 @@ Legend: auto = covered by `make test` or `scripts/measure.swift`; manual = needs
 | sample.md | Edit Source (Shift-Cmd-E / toolbar), edit, Show Preview shows the change, Cmd-S saves the source | auto (EditingTests); toolbar click manual |
 | cp1254 / UTF-16 text | Unchanged text saves back byte-identical; new emoji falls back to UTF-8 | auto (TextEncodingRoundTripTests) |
 | sample.rtf | Formatting, table, readable in Dark Mode | auto (snapshot) |
-| sample.docx / .doc | Heading, list, table | auto (Quick Look thumbnail + window opens); in-app view manual |
-| sample.xlsx / .xls | Two sheets, sheet tabs, Turkish text | auto (Quick Look thumbnail); sheet switching manual |
+| sample.docx / .doc | Heading, list, table | DOCX content verified in the installed app via Cmd-O. DOC has a window smoke test. |
+| sample.xlsx / .xls | Two sheets, sheet tabs, Turkish text | XLSX content and tabs verified in the signed probe. XLS has a window smoke test. |
 | sample.csv | Grid view | auto (Quick Look thumbnail) |
-| sample.pptx / .ppt | 2 slides, navigation | auto (Quick Look thumbnail); slide navigation manual |
+| sample.pptx / .ppt | 2 slides, navigation | PPTX opened via Cmd-O and scrolled to slide 2 in the installed app. PPT has a window smoke test. |
 | Keynote / Pages / Numbers | Opens | not tested (no sample file) |
 | Tabs | Opening 3 files gives one window with 3 tabs | auto (3 windows, 1 on screen) |
-| Quit | Closing the last tab quits the app | manual |
+| Quit | Closing the last tab quits the app | verified by signed probe |
 | Launch with no file | Open panel appears; Cancel quits | manual |
 | Open Recent | Lists opened files and reopens them inside the sandbox | manual |
 | Print | Cmd-P on PDF, text, Markdown; disabled for Quick Look files | manual |
 | Default app | Finder "Open with" lists Lightview for every format above | manual |
+
+## Signed app checks
+
+The [verification skill](.agents/skills/verify-lightview/SKILL.md) opens files through Launch Services
+and checks text on screen. It saves screenshots and confirms the input hash and process exit after
+closing. A Quick Look window can appear before any content. Use the render probe for content timing.
+
+The installed app showed both sample Office files through Cmd-O. The 313-slide State of AI PPTX
+kept its second slide when Lightview was hidden and reopened. Zoom in and out kept the
+document visible on the Word and PowerPoint previews.
+
+The 200-page PDF test checks that the sidebar binds thumbnails only when opened.

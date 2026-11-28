@@ -4,9 +4,9 @@ import Quartz
 /// Office, iWork, CSV and everything else, drawn by the system's Quick Look renderers. They run
 /// out of process, so the heavy parsers never load into Lightview.
 @MainActor
-final class QuickLookViewController: NSViewController {
+final class QuickLookViewController: NSViewController, ZoomActions {
     private let url: URL
-    private var preview: QLPreviewView?
+    private let scrollView = NSScrollView()
 
     init(url: URL) {
         self.url = url
@@ -21,7 +21,32 @@ final class QuickLookViewController: NSViewController {
         preview.autostarts = true
         preview.shouldCloseWithWindow = true
         preview.previewItem = url as NSURL
-        self.preview = preview
-        view = preview
+        scrollView.documentView = preview
+        scrollView.allowsMagnification = true
+        scrollView.minMagnification = 0.5
+        scrollView.maxMagnification = 4
+        scrollView.drawsBackground = false
+        view = scrollView
+    }
+
+    override func viewDidLayout() {
+        super.viewDidLayout()
+        let size = scrollView.contentSize
+        if scrollView.documentView?.frame.size != size {
+            scrollView.documentView?.setFrameSize(size)
+        }
+    }
+
+    func zoomIn(_ sender: Any?) { setMagnification(scrollView.magnification * 1.2) }
+    func zoomOut(_ sender: Any?) { setMagnification(scrollView.magnification / 1.2) }
+    func zoomActualSize(_ sender: Any?) { setMagnification(1) }
+    func zoomToFit(_ sender: Any?) { setMagnification(1) }
+
+    private func setMagnification(_ value: CGFloat) {
+        let magnification = min(max(value, scrollView.minMagnification), scrollView.maxMagnification)
+        scrollView.hasHorizontalScroller = magnification > 1
+        scrollView.hasVerticalScroller = magnification > 1
+        let viewport = scrollView.documentVisibleRect
+        scrollView.setMagnification(magnification, centeredAt: NSPoint(x: viewport.midX, y: viewport.midY))
     }
 }

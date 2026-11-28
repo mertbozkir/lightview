@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let recentMenu = NSMenu(title: "Open Recent")
+    private weak var layoutWindow: NSWindow?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         recentMenu.delegate = self
@@ -11,6 +12,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    func applicationDidUpdate(_ notification: Notification) {
+        guard let keyWindow = NSApp.keyWindow else { return }
+        let selected = keyWindow.tabGroup?.selectedWindow ?? keyWindow
+        guard selected !== layoutWindow else { return }
+        layoutWindow = selected
+        (selected.windowController as? ViewerWindowController)?.applyPreferredLayout()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        let candidate = sender.modalWindow ?? sender.keyWindow ?? sender.mainWindow
+            ?? sender.orderedWindows.first { $0.windowController is ViewerWindowController }
+            ?? sender.windows.first { $0.windowController is ViewerWindowController }
+        guard let candidate else { return true }
+
+        let window = candidate.tabGroup?.selectedWindow ?? candidate
+        if sender.isHidden {
+            sender.unhide(nil)
+        }
+        if window.isMiniaturized {
+            window.deminiaturize(nil)
+        }
+        sender.activate()
+        window.makeKeyAndOrderFront(nil)
+        return false
     }
 
     // Launched with no file (Dock, Spotlight, `open -a`): ask for one, like Preview does.

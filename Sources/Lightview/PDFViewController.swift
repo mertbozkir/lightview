@@ -8,6 +8,7 @@ final class PDFViewController: NSSplitViewController, ZoomActions, ToolbarProvid
     let pdfView = PDFView()
     private let thumbnails = PDFThumbnailView()
     private weak var searchField: NSSearchField?
+    private var sidebarObservation: NSKeyValueObservation?
 
     private(set) var matches: [PDFSelection] = []
     private var matchIndex = 0
@@ -32,7 +33,6 @@ final class PDFViewController: NSSplitViewController, ZoomActions, ToolbarProvid
         pdfView.displaysPageBreaks = true
         pdfView.document = document
 
-        thumbnails.pdfView = pdfView
         thumbnails.thumbnailSize = NSSize(width: 96, height: 128)
         thumbnails.backgroundColor = .clear
         let sidebarContainer = NSView()
@@ -49,9 +49,15 @@ final class PDFViewController: NSSplitViewController, ZoomActions, ToolbarProvid
         let sidebar = NSSplitViewItem(sidebarWithViewController: sidebarController)
         sidebar.minimumThickness = 140
         sidebar.maximumThickness = 220
-        // A one-page PDF gains nothing from thumbnails.
-        sidebar.isCollapsed = document.pageCount <= 1
+        sidebar.isCollapsed = !(2..<200).contains(document.pageCount)
         addSplitViewItem(sidebar)
+        sidebarObservation = sidebar.observe(\.isCollapsed, options: [.initial, .new]) { [weak self] _, change in
+            let collapsed = change.newValue ?? true
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.thumbnails.pdfView = collapsed ? nil : self.pdfView
+            }
+        }
 
         let main = NSViewController()
         main.view = pdfView
@@ -99,7 +105,9 @@ final class PDFViewController: NSSplitViewController, ZoomActions, ToolbarProvid
                 guard response == .alertFirstButtonReturn else { return }
                 if self.document.unlock(withPassword: field.stringValue) {
                     self.pdfView.layoutDocumentView()
-                    self.thumbnails.pdfView = self.pdfView
+                    if self.thumbnails.pdfView != nil {
+                        self.thumbnails.pdfView = self.pdfView
+                    }
                 } else {
                     self.askForPassword()
                 }

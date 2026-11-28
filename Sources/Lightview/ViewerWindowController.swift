@@ -3,9 +3,52 @@ import LightviewCore
 
 @MainActor
 final class ViewerWindowController: NSWindowController {
+    private enum Layout {
+        case portrait
+        case landscape
+
+        init?(content: LoadedContent) {
+            switch content {
+            case .pdf(let document):
+                guard let page = document.page(at: 0) else { return nil }
+                let bounds = page.bounds(for: .cropBox)
+                self = bounds.width > bounds.height ? .landscape : .portrait
+            case .quickLook(let url):
+                switch url.pathExtension.lowercased() {
+                case "pptx", "ppt", "ppsx", "pps", "key", "odp",
+                     "xlsx", "xls", "xlsm", "csv", "tsv", "numbers", "ods":
+                    self = .landscape
+                case "docx", "doc", "dotx", "dot", "pages", "odt":
+                    self = .portrait
+                default:
+                    return nil
+                }
+            default:
+                return nil
+            }
+        }
+
+        var size: NSSize {
+            switch self {
+            case .portrait: NSSize(width: 780, height: 990)
+            case .landscape: NSSize(width: 1180, height: 740)
+            }
+        }
+
+        func matches(_ size: NSSize) -> Bool {
+            switch self {
+            case .portrait: size.height > size.width
+            case .landscape: size.width > size.height
+            }
+        }
+    }
+
     private let viewer: NSViewController
+    private let layout: Layout?
 
     init(content: LoadedContent) {
+        let layout = Layout(content: content)
+        self.layout = layout
         switch content {
         case .pdf(let document): viewer = PDFViewController(document: document)
         case .markdown(let decoded): viewer = MarkdownViewController(source: decoded.text)
@@ -15,7 +58,7 @@ final class ViewerWindowController: NSWindowController {
         }
 
         let window = NSWindow(
-            contentRect: Self.initialFrame(),
+            contentRect: Self.frame(for: layout, on: NSScreen.main),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: true
@@ -47,10 +90,30 @@ final class ViewerWindowController: NSWindowController {
         (viewer as? EditableTextProviding)?.currentText
     }
 
-    private static func initialFrame() -> NSRect {
-        let visible = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        let size = NSSize(width: min(960, visible.width * 0.9), height: min(1040, visible.height * 0.9))
-        return NSRect(x: visible.midX - size.width / 2, y: visible.midY - size.height / 2, width: size.width, height: size.height)
+    func applyPreferredLayout() {
+        guard let window, let layout,
+              !window.styleMask.contains(.fullScreen), !window.isZoomed,
+              !layout.matches(window.frame.size) else { return }
+        window.setFrame(Self.frame(for: layout, on: window.screen, anchoredTo: window.frame), display: true)
+    }
+
+    private static func frame(for layout: Layout?, on screen: NSScreen?, anchoredTo frame: NSRect? = nil) -> NSRect {
+        let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let size: NSSize
+        if let preferred = layout?.size {
+            let scale = min(1, visible.width * 0.9 / preferred.width, visible.height * 0.9 / preferred.height)
+            size = NSSize(width: preferred.width * scale, height: preferred.height * scale)
+        } else {
+            size = NSSize(width: min(960, visible.width * 0.9), height: min(1040, visible.height * 0.9))
+        }
+        let x = (frame?.midX ?? visible.midX) - size.width / 2
+        let y = frame.map { $0.maxY - size.height } ?? visible.midY - size.height / 2
+        return NSRect(
+            x: min(max(x, visible.minX), visible.maxX - size.width),
+            y: min(max(y, visible.minY), visible.maxY - size.height),
+            width: size.width,
+            height: size.height
+        )
     }
 }
 

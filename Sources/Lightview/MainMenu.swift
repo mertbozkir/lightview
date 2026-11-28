@@ -89,6 +89,10 @@ enum MainMenu {
         menu.addItem(item("Actual Size", #selector(ZoomActions.zoomActualSize(_:)), "0"))
         menu.addItem(item("Zoom to Fit", #selector(ZoomActions.zoomToFit(_:)), "9"))
         menu.addItem(item("Zoom In", #selector(ZoomActions.zoomIn(_:)), "+"))
+        let zoomInWithEquals = item("Zoom In", #selector(ZoomActions.zoomIn(_:)), "=")
+        zoomInWithEquals.isHidden = true
+        zoomInWithEquals.allowsKeyEquivalentWhenHidden = true
+        menu.addItem(zoomInWithEquals)
         menu.addItem(item("Zoom Out", #selector(ZoomActions.zoomOut(_:)), "-"))
         menu.addItem(.separator())
         menu.addItem(item("Show Sidebar", #selector(NSSplitViewController.toggleSidebar(_:)), "s", [.command, .control]))
