@@ -4,8 +4,9 @@ import PDFKit
 /// A file decoded into what its viewer needs.
 public enum LoadedContent {
     case pdf(PDFDocument)
+    case markdown(DecodedText)
     case richText(NSAttributedString)
-    case plainText(String)
+    case plainText(DecodedText)
     case quickLook(URL)
 }
 
@@ -26,12 +27,11 @@ public enum ContentLoader {
             guard let document = PDFDocument(url: url) else { throw ContentLoaderError.unreadablePDF(url) }
             return .pdf(document)
         case .markdown:
-            let text = TextDecoding.decode(try Data(contentsOf: url, options: .mappedIfSafe))
-            return .richText(MarkdownRenderer.render(text))
+            return .markdown(TextDecoding.decodeDetectingEncoding(try Data(contentsOf: url, options: .mappedIfSafe)))
         case .richText:
             return .richText(try NSAttributedString(url: url, options: [:], documentAttributes: nil))
         case .plainText:
-            return .plainText(TextDecoding.decode(try Data(contentsOf: url, options: .mappedIfSafe)))
+            return .plainText(TextDecoding.decodeDetectingEncoding(try Data(contentsOf: url, options: .mappedIfSafe)))
         case .quickLook:
             return .quickLook(url)
         }

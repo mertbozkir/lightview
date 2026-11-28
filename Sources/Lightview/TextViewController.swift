@@ -8,6 +8,8 @@ import AppKit
 @MainActor
 final class TextViewController: NSViewController, ZoomActions {
     enum Text {
+        /// Editable plain text. Edits register with the window's undo manager, which is the
+        /// document's, so they mark the document as edited.
         case plain(String)
         case rich(NSAttributedString)
     }
@@ -34,23 +36,33 @@ final class TextViewController: NSViewController, ZoomActions {
         scrollView.maxMagnification = 4
         textView = scrollView.documentView as? NSTextView
 
-        textView.isEditable = false
         textView.isSelectable = true
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
-        textView.allowsUndo = false
         textView.isAutomaticLinkDetectionEnabled = false
         textView.drawsBackground = true
         textView.backgroundColor = .textBackgroundColor
 
         switch text {
         case .plain(let string):
+            textView.isEditable = true
+            textView.allowsUndo = true
             textView.isRichText = false
+            textView.importsGraphics = false
+            // Code, JSON and Markdown source must keep the exact characters typed.
+            textView.isAutomaticQuoteSubstitutionEnabled = false
+            textView.isAutomaticDashSubstitutionEnabled = false
+            textView.isAutomaticTextReplacementEnabled = false
+            textView.isAutomaticSpellingCorrectionEnabled = false
+            textView.isContinuousSpellCheckingEnabled = false
+            textView.smartInsertDeleteEnabled = false
             textView.textContainerInset = NSSize(width: 12, height: 12)
             textView.font = .monospacedSystemFont(ofSize: 12, weight: .regular)
             textView.textColor = .textColor
             textView.string = string
         case .rich(let attributed):
+            textView.isEditable = false
+            textView.allowsUndo = false
             textView.isRichText = true
             // RTF usually hard-codes black text; map it like TextEdit does so it stays readable in
             // Dark Mode.
@@ -78,6 +90,8 @@ final class TextViewController: NSViewController, ZoomActions {
         view.window?.makeFirstResponder(textView)
     }
 
+    var string: String { textView.string }
+
     func zoomIn(_ sender: Any?) { setMagnification(scrollView.magnification * 1.2) }
     func zoomOut(_ sender: Any?) { setMagnification(scrollView.magnification / 1.2) }
     func zoomActualSize(_ sender: Any?) { setMagnification(1) }
@@ -86,4 +100,14 @@ final class TextViewController: NSViewController, ZoomActions {
     private func setMagnification(_ value: CGFloat) {
         scrollView.magnification = min(max(value, scrollView.minMagnification), scrollView.maxMagnification)
     }
+}
+
+/// A viewer whose text the document writes back on save.
+@MainActor
+protocol EditableTextProviding {
+    var currentText: String { get }
+}
+
+extension TextViewController: EditableTextProviding {
+    var currentText: String { string }
 }

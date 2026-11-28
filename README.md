@@ -1,11 +1,12 @@
 # Lightview
 
-A small, native, read-only document viewer for macOS. One app for PDF, Word, Excel, PowerPoint,
-Keynote, Markdown, RTF and plain text, so double-clicking a file stops launching a browser or a
-large office suite.
+A small, native document viewer for macOS. One app for PDF, Word, Excel, PowerPoint, Keynote,
+Markdown, RTF and plain text, so double-clicking a file stops launching a browser or a large office
+suite. Plain text and Markdown can also be edited.
 
 - Swift + AppKit. No Electron, no web runtime, no third-party dependencies.
-- Sandboxed with read-only file access. Viewing only: no editing, no saving.
+- Sandboxed; it can only touch files you open. Office, PDF and RTF files are view-only. Text and
+  Markdown save back in the encoding they were read in (UTF-8, UTF-16, Windows Turkish cp1254…).
 - Every document opens as a tab of one window. The app quits when the last tab closes.
 - 430 KB universal (Apple silicon + Intel) app bundle.
 
@@ -15,11 +16,13 @@ large office suite.
 |---|---|---|
 | PDF | PDFKit | Page thumbnails, search (Cmd-F, Cmd-G), zoom, page counter, print, password prompt |
 | DOCX, DOC, XLSX, XLS, CSV, TSV, PPTX, PPT, Keynote, Pages, Numbers, ODF | Quick Look (the system renderer Finder uses) | Scrolling, sheet tabs and slide navigation as Quick Look provides |
-| Markdown | Foundation's CommonMark/GFM parser into native text | Headings, lists, tables, code, quotes, links, find |
+| Markdown | Foundation's CommonMark/GFM parser into native text | Headings, lists, tables, code, quotes, links, find; Edit Source (Shift-Cmd-E or the toolbar) to edit and save the Markdown |
 | RTF, RTFD | AppKit | Find, print, Dark Mode color mapping |
-| TXT, JSON, YAML, XML, logs, source code | NSTextView (TextKit 2, lazy layout) | Find, zoom, print; UTF-8/UTF-16 and Turkish cp1254 fallback |
+| TXT, JSON, YAML, XML, logs, source code | NSTextView (TextKit 2, lazy layout) | Edit, undo, save (Cmd-S), find, zoom, print; UTF-8/UTF-16 and Turkish cp1254 fallback |
 
-Google Docs and Sheets exports (`.docx`, `.xlsx`) open through the same Quick Look path.
+Google Docs and Sheets exports (`.docx`, `.xlsx`) open through the same Quick Look path. The
+`.gdoc` / `.gsheet` files in a Google Drive folder are only links; the Google Drive app already
+opens them in the browser, so Lightview leaves them alone.
 
 ## Install
 
@@ -69,7 +72,7 @@ make measure FILE=samples/sample.pdf
 | sample.pdf (5 pages) | Preview | 461 ms | 93 MB | 0.1 % |
 | big.pdf (600 pages) | Lightview | 332-363 ms | 75 MB | 0.3 % |
 | big.pdf (600 pages) | Preview | 544-575 ms | 103-104 MB | 0.7 % |
-| sample.md | Lightview | 313 ms | 44 MB | 0.4 % |
+| sample.md | Lightview | 296-313 ms | 44-46 MB | 0.4 % |
 | sample.txt / .json | Lightview | 262-270 ms | 19 MB | 0.4-0.6 % |
 | huge.log (41 MB) | Lightview | 345 ms | 105 MB | 0.4 % |
 | sample.rtf | Lightview | 297 ms | 27 MB | 0.4 % |
@@ -90,6 +93,8 @@ Notes:
 
 ## Known limits (v1)
 
+- Saving is explicit (Cmd-S); there is no autosave or version history. Closing an edited tab asks
+  whether to save.
 - Office fidelity is whatever the system Quick Look renderer gives: no formulas view, no slide
   notes, no search inside Office files.
 - Markdown images are not shown (alt text only); thematic breaks render as a short rule.

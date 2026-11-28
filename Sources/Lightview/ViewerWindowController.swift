@@ -8,8 +8,9 @@ final class ViewerWindowController: NSWindowController {
     init(content: LoadedContent) {
         switch content {
         case .pdf(let document): viewer = PDFViewController(document: document)
+        case .markdown(let decoded): viewer = MarkdownViewController(source: decoded.text)
         case .richText(let text): viewer = TextViewController(text: .rich(text))
-        case .plainText(let text): viewer = TextViewController(text: .plain(text))
+        case .plainText(let decoded): viewer = TextViewController(text: .plain(decoded.text))
         case .quickLook(let url): viewer = QuickLookViewController(url: url)
         }
 
@@ -39,7 +40,11 @@ final class ViewerWindowController: NSWindowController {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     var printableView: NSView? {
-        (viewer as? TextViewController)?.textView
+        (viewer as? MarkdownViewController)?.printableView ?? (viewer as? TextViewController)?.textView
+    }
+
+    var editableText: String? {
+        (viewer as? EditableTextProviding)?.currentText
     }
 
     private static func initialFrame() -> NSRect {

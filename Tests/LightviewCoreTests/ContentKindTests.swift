@@ -56,3 +56,30 @@ struct TextDecodingTests {
         #expect(!TextDecoding.looksLikeText(Data([0x50, 0x4B, 0x03, 0x04, 0x00])))
     }
 }
+
+struct TextEncodingRoundTripTests {
+    private static let cp1254 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.windowsLatin5.rawValue)))
+
+    @Test(arguments: [
+        Data("plain ascii\r\nwindows line\n".utf8),
+        Data([0xEF, 0xBB, 0xBF]) + Data("BOM şeker".utf8),
+        Data([0xFF, 0xFE]) + "Ağaç LE".data(using: .utf16LittleEndian)!,
+        Data([0xFE, 0xFF]) + "Ağaç BE".data(using: .utf16BigEndian)!,
+        "Işık ğüşöç İstanbul".data(using: cp1254)!,
+    ])
+    func unchangedTextWritesBackIdenticalBytes(original: Data) {
+        #expect(TextDecoding.decodeDetectingEncoding(original).encoded() == original)
+    }
+
+    @Test func editKeepsLegacyEncoding() {
+        var decoded = TextDecoding.decodeDetectingEncoding("Işık".data(using: Self.cp1254)!)
+        decoded.text += " ve ağaç"
+        #expect(decoded.encoded() == "Işık ve ağaç".data(using: Self.cp1254)!)
+    }
+
+    @Test func characterOutsideLegacyEncodingFallsBackToUTF8() {
+        var decoded = TextDecoding.decodeDetectingEncoding("Işık".data(using: Self.cp1254)!)
+        decoded.text += " 🚀"
+        #expect(decoded.encoded() == Data("Işık 🚀".utf8))
+    }
+}

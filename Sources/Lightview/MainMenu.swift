@@ -55,6 +55,7 @@ enum MainMenu {
         menu.addItem(recent)
         menu.addItem(.separator())
         menu.addItem(item("Close", #selector(NSWindow.performClose(_:)), "w"))
+        menu.addItem(item("Save", #selector(NSDocument.save(_:)), "s"))
         menu.addItem(.separator())
         menu.addItem(item("Show in Finder", #selector(ViewerDocument.showInFinder(_:)), "r", [.command, .shift]))
         menu.addItem(item("Print…", #selector(NSDocument.printDocument(_:)), "p"))
@@ -63,7 +64,12 @@ enum MainMenu {
 
     private static func editMenu() -> NSMenu {
         let menu = NSMenu(title: "Edit")
+        menu.addItem(item("Undo", Selector(("undo:")), "z"))
+        menu.addItem(item("Redo", Selector(("redo:")), "z", [.command, .shift]))
+        menu.addItem(.separator())
+        menu.addItem(item("Cut", #selector(NSText.cut(_:)), "x"))
         menu.addItem(item("Copy", #selector(NSText.copy(_:)), "c"))
+        menu.addItem(item("Paste", #selector(NSText.paste(_:)), "v"))
         menu.addItem(item("Select All", #selector(NSText.selectAll(_:)), "a"))
         menu.addItem(.separator())
         let find = NSMenu(title: "Find")
@@ -78,6 +84,8 @@ enum MainMenu {
 
     private static func viewMenu() -> NSMenu {
         let menu = NSMenu(title: "View")
+        menu.addItem(item("Edit Source", #selector(MarkdownViewController.toggleMarkdownSource(_:)), "e", [.command, .shift]))
+        menu.addItem(.separator())
         menu.addItem(item("Actual Size", #selector(ZoomActions.zoomActualSize(_:)), "0"))
         menu.addItem(item("Zoom to Fit", #selector(ZoomActions.zoomToFit(_:)), "9"))
         menu.addItem(item("Zoom In", #selector(ZoomActions.zoomIn(_:)), "+"))
